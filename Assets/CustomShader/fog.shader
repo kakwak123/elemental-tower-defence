@@ -19,9 +19,11 @@ Shader "Custom/fog"
 
     SubShader
     {
-        // The original had no tags. With ZWrite off and alpha blending, that left
-        // the material in the default Geometry queue, where it renders before the
-        // transparent objects it is supposed to sort against.
+        // The original had no tags, so the shader's own queue was the default
+        // Geometry queue (2000), which renders before the transparent objects it
+        // should sort against. The shipped Fog.mat hid this by overriding the
+        // queue to 3000 (m_CustomRenderQueue), so the tags change nothing for that
+        // material; they make the shader correct for any other material using it.
         Tags { "Queue"="Transparent" "RenderType"="Transparent" "IgnoreProjector"="True" }
 
         Blend SrcAlpha OneMinusSrcAlpha
@@ -70,7 +72,11 @@ Shader "Custom/fog"
                 // platforms where fixed is genuinely low precision (roughly -2..2
                 // with ~1/256 steps) makes the scroll visibly stutter and then
                 // stop resolving at all. Float throughout.
-                float2 dir = normalize(_ScrollDir.xy + 1e-6);
+                // Not normalised on purpose: the original offset was
+                // fixed2(-1, 1) * _Time.x, so the default direction (-1, 1) with
+                // speed 1 reproduces its speed exactly. Normalising made it about
+                // 0.71x as fast.
+                float2 dir = _ScrollDir.xy;
                 float t = _Time.x * _ScrollSpeed;
 
                 float2 uvA = i.uv + dir * t;

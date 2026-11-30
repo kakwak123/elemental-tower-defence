@@ -66,8 +66,9 @@ Clear all 20 waves to win. Lose all 20 lives and you retry with a different plan
 | `E` | Upgrade your fire rate |
 
 **In plan view**, `WASD` moves the wizard along X and Z, and clicking the ground
-attacks the monster nearest to where you clicked. Good for reading the board and
-placing turrets.
+fires a ray from the camera through the cursor and damages the enemy it hits
+directly (`shooting.topDownShoot()`); there is no search for a nearby target, so a
+click that misses deals no damage. Good for reading the board and placing turrets.
 
 **In first person**, movement is relative to where you are facing and the mouse
 controls yaw and pitch, like any FPS. Good for actually hitting things.
@@ -99,8 +100,13 @@ faster clone that skips the history:
 git clone --depth 1 https://github.com/kakwak123/elemental-tower-defence.git
 ```
 
-Then open the folder in Unity Hub and load `Assets/Scenes/MainMenu.unity` to start
-from the menu, or `Assets/Scenes/Level01.unity` to jump straight into the level.
+Then open the folder in Unity Hub.
+
+> **The scenes are missing.** `Assets/Scenes/MainMenu.unity` and
+> `Assets/Scenes/Level01.unity` were never committed: `.gitignore` excludes them and
+> only their `.meta` files are in the repository. The project opens, but there is no
+> menu or level to load until those two scene files are restored from the original
+> group submission.
 
 Audio uses **FMOD 2.00.08**, which is included under `Assets/Plugins/FMOD`.
 
@@ -109,7 +115,7 @@ Audio uses **FMOD 2.00.08**, which is included under `Assets/Plugins/FMOD`.
 ### Two cameras, one player
 
 There are two cameras and exactly one of them is ever active. The plan camera sits
-above the map and never moves. The first-person camera is parented to the wizard and
+above the map. The first-person camera is parented to the wizard and
 takes mouse input.
 
 `CameraSwitch.SwitchCamera()` flips which is enabled and, critically, changes the
@@ -154,22 +160,21 @@ Doing this as a shader rather than a particle system was a deliberate trade: far
 cheaper per frame, and considerably less fiddly to author.
 
 ```hlsl
-v2f vert(appdata_base v)
-{
-    v2f o;
-    o.vertex = UnityObjectToClipPos(v.vertex);
-    o.uv = v.texcoord;
-    float3 V = WorldSpaceViewDir(v.vertex);
-    V = mul(unity_WorldToObject, V);          // into object space
-    o.NdotV.x = saturate(dot(v.normal, normalize(V)));
-    return o;
-}
+// fog.shader, fragment stage (excerpt)
+float2 dir = _ScrollDir.xy;                // (-1, 1) by default, as in the original
+float t = _Time.x * _ScrollSpeed;
+float2 uvA = i.uv + dir * t;               // scroll the fog texture over time
+fixed4 col = tex2D(_MainTex, uvA);
+// ...optional second counter-scrolling layer...
+col *= _Color * i.vertCol;
+col.a *= tex2D(_Mask, i.uv2).r;            // mask: opaque centre, fading to the border
+return col;
 ```
 
 **`shining.shader`** — a rim-light on the elemental stones. The dot product of the
 surface normal and the view direction approaches zero at the silhouette of an object,
 so `1 - dot(N, V)` is a ready-made edge mask. That drives colour strength, with
-`_rimPower` controlling falloff and `_rimColor` the tint.
+`_RimPower` controlling falloff and `_RimColor` the tint.
 
 This is a gameplay decision dressed as a graphics one: the stones are the game's
 currency and you must physically find them on a cluttered map, so they need to read
@@ -271,12 +276,14 @@ the Editor** — see the commit messages:
 - **The laser turret's slow never applied.** An unconditional speed reset in
   `Enemy.Update()` was true from every enemy's first frame and cancelled it.
 - **Burning enemies leaked their flame effect** when killed by anything other
-  than the burn tick.
+  than the burn tick, or when they reached the end of the path.
 - **The HUD allocated a string every frame** for values that change a few times
   per wave.
-- **The fog shader had no render queue tags** and accumulated its scroll offset
-  in `fixed` precision; the rim light was computed per-vertex, making it
-  faceted on low-poly meshes.
+- **The fog shader had no render queue tags** (`Fog.mat` already forced queue
+  3000, so the shipped material was unaffected; the tags matter for any other
+  material using the shader) and accumulated its scroll offset in `fixed`
+  precision; the rim light was computed per-vertex, making it faceted on
+  low-poly meshes.
 
 ## Credits
 

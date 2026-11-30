@@ -144,14 +144,7 @@ public class Enemy : MonoBehaviour {
 	{
 		isDead = true;
 
-		// Every death path has to release the flame effect, not just the burn
-		// tick. An enemy set alight and then shot used to orphan this object in
-		// the scene forever.
-		if (onFireEffect != null)
-		{
-			Destroy(onFireEffect);
-			onFireEffect = null;
-		}
+		ReleaseFlame();
 
 		Instantiate(dropItem, transform.position, Quaternion.identity);
 		PlayerStats.Money += worth;
@@ -164,5 +157,24 @@ public class Enemy : MonoBehaviour {
 
         Destroy(gameObject);
     }
+
+	// Every way an enemy leaves the scene has to release the flame effect, not
+	// just the burn tick: killed by a shot (Die), reaching the end of the path
+	// (EnemyMovement.EndPath destroys the enemy without calling Die), or a scene
+	// unload. A burning enemy used to orphan this object in the scene forever.
+	// OnDestroy runs for all of them.
+	void OnDestroy ()
+	{
+		ReleaseFlame();
+	}
+
+	void ReleaseFlame ()
+	{
+		if (onFireEffect != null)
+		{
+			Destroy(onFireEffect);
+			onFireEffect = null;
+		}
+	}
 
 }
