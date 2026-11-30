@@ -2,7 +2,9 @@
 
 **Date:** 2026-09-10
 **Author:** Claude, with John Minseok Kim (`kakwak123`)
-**Status:** Approved for scope; phases 2–4 pending spec review
+**Status:** Approved for scope. Phases 0–3 are committed; the phase 2 and 3 code
+changes have not been compiled or played in the Unity Editor. Phase 4 has not
+been started (the static fields are still there; see README "Known issues").
 
 ## Purpose
 
@@ -85,8 +87,11 @@ inside the burn-damage branch of `Update()`. An enemy that is on fire but is
 killed by a bullet, laser, or explosion runs `Die()` without that cleanup,
 orphaning the instantiated flame particle object in the scene permanently.
 
-**Fix direction:** clean up `onFireEffect` inside `Die()` itself, so every death
-path releases it regardless of what dealt the killing blow.
+**Fix direction:** clean up `onFireEffect` whenever the enemy is destroyed, so every
+exit releases it: killed by any damage source (`Die()`), reaching the end of the path
+(`EnemyMovement.EndPath()`, which destroys the enemy without calling `Die()`), or a
+scene unload. The first fix covered `Die()` only; `Enemy.OnDestroy()` now covers all
+three.
 
 ## Phases
 
@@ -132,8 +137,12 @@ shader edit keeps the original preserved so it can be restored.
 ### Phase 4 — Architecture (NOT verifiable here, highest risk)
 
 The codebase leans on mutable global state: `PlayerStats.Money` / `.Lives` /
-`.Rounds`, `WaveSpawner.EnemiesAlive`, and `Waypoints.points` are all `static`
-and reset in `Start()`, which makes scene reloads order-dependent. `PlayerStats.Update()`
+`.Rounds`, `WaveSpawner.EnemiesAlive`, and `Waypoints.points` are all `static`.
+In the original code `PlayerStats` resets its three in `Start()`, `Waypoints.points`
+is rebuilt in `Awake()`, and `WaveSpawner.EnemiesAlive` was never reset at all
+(that is what soft-locked Retry; it is now cleared in `WaveSpawner.Start()`).
+Static state that each scene re-initialises in a different callback makes scene
+reloads order-dependent. `PlayerStats.Update()`
 also rebuilds two UI strings every frame, allocating garbage continuously.
 
 **Position on record:** refactoring 34 working scripts with no compiler is the
