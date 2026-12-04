@@ -2,9 +2,17 @@
 
 **Date:** 2026-09-10
 **Author:** Claude, with John Minseok Kim (`kakwak123`)
-**Status:** Approved for scope. Phases 0–3 are committed; the phase 2 and 3 code
-changes have not been compiled or played in the Unity Editor. Phase 4 has not
-been started (the static fields are still there; see README "Known issues").
+**Status:** Approved for scope. Phases 0 and 1 are done. Phases 2 and 3 are
+only partly done: the D1/D2 defect fixes (plus the Retry soft-lock fix), the
+HUD string-allocation fix and the two custom shader edits are committed, but
+the phase 2 feel work (wave pacing, turret balance, death/hit feedback) and the
+phase 3 lighting and post-processing work have not been started. None of the
+committed phase 2 and 3 code has been compiled or played in the Unity Editor.
+Phase 4 has not been started (the static fields are still there; see README
+"Known issues").
+
+*Status corrected 2026-12-05 (AGY audit): it previously said "Phases 0–3 are
+committed", which overstated phases 2 and 3.*
 
 ## Purpose
 
@@ -143,7 +151,10 @@ is rebuilt in `Awake()`, and `WaveSpawner.EnemiesAlive` was never reset at all
 (that is what soft-locked Retry; it is now cleared in `WaveSpawner.Start()`).
 Static state that each scene re-initialises in a different callback makes scene
 reloads order-dependent. `PlayerStats.Update()`
-also rebuilds two UI strings every frame, allocating garbage continuously.
+used to rebuild two UI strings every frame; that was fixed separately in commit
+`5692068` (PlayerStats, MoneyUI and LivesUI now only rebuild text when the value
+changes). *(Corrected 2026-12-05, AGY audit: this sentence was still in the
+present tense after the fix.)*
 
 **Position on record:** refactoring 34 working scripts with no compiler is the
 worst risk/reward trade in this plan. It is included because the user
