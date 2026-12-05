@@ -108,7 +108,9 @@ Then open the folder in Unity Hub.
 > menu or level to load until those two scene files are restored from the original
 > group submission.
 
-Audio uses **FMOD 2.00.08**, which is included under `Assets/Plugins/FMOD`.
+Audio uses **FMOD 2.00.10**, which is included under `Assets/Plugins/FMOD`
+(`FMOD.VERSION.number = 0x00020010` in `Assets/Plugins/FMOD/src/Runtime/wrapper/fmod.cs`).
+*Corrected 2026-12-05 (AGY audit): this line previously said 2.00.08.*
 
 ## How it works
 

@@ -504,7 +504,9 @@ Reopen the Editor, then **Window → TextMeshPro → Import TMP Essential Resour
 
 - [ ] **Step 3: Repair TMP text that lost its font**
 
-Re-importing Essentials gives the shaders and default font new GUIDs, so UI text that referenced the old ones renders as boxes or vanishes. Open `MainMenu.unity` and `Level01.unity` and check every TMP object — the shop, the money and lives readouts, the wave counter, the tutorial text, the game-over and rounds-survived screens (`MoneyUI.cs`, `LivesUI.cs`, `RoundsSurvived.cs`, `TutorialManager.cs`, `Shop.cs`, `GameOver.cs`).
+Re-importing Essentials gives the shaders and default font new GUIDs, so UI text that referenced the old ones renders as boxes or vanishes. Open `MainMenu.unity` and `Level01.unity` and check every TMP object — the shop, the money and lives readouts, the wave counter, the tutorial text, the game-over and rounds-survived screens. Only two scripts drive TMP text: `WaveSpawner.cs` (`waveCountdownText`, `statusText`) and `PlayerStats.cs` (`life`, `gem`). `MoneyUI.cs`, `LivesUI.cs`, `RoundsSurvived.cs` and `Shop.cs` use legacy `UnityEngine.UI.Text`, which this step does not affect. Three prefabs also carry the TMP UGUI component (script GUID `f4688fdb7df04437aeb418b961361dc5`): `Assets/Prefabs/ShopPlayerUpgrade.prefab`, `Assets/Prefabs/Status.prefab`, `Assets/Shared/Prefabs/WorldSpaceLabel.prefab` — check them too.
+
+> **Corrected 2026-12-05 (AGY audit):** this step previously listed `MoneyUI.cs`, `LivesUI.cs`, `RoundsSurvived.cs`, `TutorialManager.cs`, `Shop.cs` and `GameOver.cs` as the TMP scripts. None of them uses TMP; the list was guessed from file names. The two real TMP scripts and the three prefabs above were found with `grep -rln TMPro Assets/Scripts` and a grep for the TMP UGUI script GUID.
 
 For each broken one, reassign the font asset in the Inspector. Save both scenes.
 
@@ -512,7 +514,8 @@ For each broken one, reassign the font asset in the Inspector. Save both scenes.
 
 Two things will appear and are safe to leave:
 
-- **`FindObjectOfType` obsolescence warnings.** Unity 6 prefers `FindFirstObjectByType` / `FindAnyObjectByType`. These are warnings, not errors. Do not fix them here — that is a code change riding on an engine upgrade, and it belongs in its own commit.
+- **A possible `FindObjectsOfType` obsolescence warning** from vendored code. No script in `Assets/Scripts/` calls `FindObjectOfType` or `FindObjectsOfType`. The only call sites in the tree are `Assets/LeanTween/Examples/Scripts/TestingUnitTests.cs:517` (a LeanTween example) and `Assets/Plugins/FMOD/src/Runtime/RuntimeManager.cs:54`, which Task 5 deletes with the old FMOD integration. Unity 6 prefers `FindObjectsByType`. A warning from vendored example code is not an error; leave it.
+  *(Corrected 2026-12-05, AGY audit: this bullet previously said `FindObjectOfType` warnings would appear and deserved their own follow-up commit. There are no `FindObjectOfType` calls in the project.)*
 - **`RaycastHit.rigidbody` at `shooting.cs:48` and `:71`.** This is *not* the removed legacy `Component.rigidbody` accessor; `RaycastHit.rigidbody` is current API and needs no change. Confirmed by reading both call sites.
 
 - [ ] **Step 5: Play the game**
@@ -530,9 +533,9 @@ folder - TMP merged into com.unity.ugui as of 2023.2 and the standalone
 package is deprecated. Re-imported TMP Essential Resources and reassigned
 the font asset on the UI text that lost it.
 
-FindObjectOfType obsolescence warnings are left alone deliberately; moving
-to FindFirstObjectByType is a code change and does not belong in an engine
-upgrade commit.
+A FindObjectsOfType obsolescence warning from the vendored LeanTween
+example scripts, if it appears, is left alone; project scripts have no
+FindObject(s)OfType calls.
 
 Verified: full playthrough of Level01 in Unity 6 - all turret types, audio,
 fog curtain, and gem rim glow."
