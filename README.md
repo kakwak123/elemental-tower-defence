@@ -108,6 +108,15 @@ Then open the folder in Unity Hub.
 > menu or level to load until those two scene files are restored from the original
 > group submission.
 
+> **Do not distribute a player built with 2019.4.3f1.** Every Unity 2019.4 Editor
+> before **2019.4.41f1** produces Windows, macOS, Linux and Android players affected
+> by [CVE-2025-59489](https://nvd.nist.gov/vuln/detail/CVE-2025-59489), an argument
+> injection flaw that lets a player load library code from an unintended location
+> ([Unity security advisory](https://unity.com/security/sept-2025-01)). The advisory
+> concerns built players, not the Editor. Before sharing a build, rebuild it with
+> 2019.4.41f1 or later (a patch release on the same LTS line; not yet tried with
+> this project), or run Unity's Binary Patch tool on the existing build.
+
 Audio uses **FMOD 2.00.10**, which is included under `Assets/Plugins/FMOD`
 (`FMOD.VERSION.number = 0x00020010` in `Assets/Plugins/FMOD/src/Runtime/wrapper/fmod.cs`).
 *Corrected 2026-12-05 (AGY audit): this line previously said 2.00.08.*
@@ -266,6 +275,11 @@ Open, carried over from the original submission:
   `GameManager.GameIsOver`). These outlive scene loads, which is a standing
   hazard rather than a specific bug — it is what made the retry soft-lock below
   possible.
+
+Open, found since the submission:
+
+- The pinned Editor, Unity 2019.4.3f1, builds players affected by
+  CVE-2025-59489. See the note under [Running it](#running-it).
 
 ### Fixed since the submission
 
